@@ -319,7 +319,9 @@ class Runtime(
         scope.launch { themes.ensureRelease() }
     }
 
-    fun installLinux(agents: List<Agent>) = runLinux { bootstrap.install(agents) }
+    /** Installs Linux in the background, with [agents]; progress shows in [Bootstrap.state] and the notification. */
+    // Android app agents (Pantheon) are never installed into Linux.
+    fun installLinux(agents: List<Agent>) = runLinux { bootstrap.install(agents.filterNot { it.android }) }
 
     fun retryLinux() = if (linuxStopped) startLinux() else runLinux { bootstrap.run() }
 
