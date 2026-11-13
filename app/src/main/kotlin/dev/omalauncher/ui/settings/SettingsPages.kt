@@ -101,7 +101,7 @@ private fun SettingsPage(
         title: String,
         command: (String) -> String,
     ) {
-        val agent = runtime.agents.default ?: return stack.push(SettingsPage.Agents)
+        val agent = runtime.agents.terminalDefault ?: return stack.push(SettingsPage.Agents)
         runtime.terminal(command(agent.bin), title, agent)
     }
 
@@ -137,14 +137,14 @@ private fun SettingsPage(
                     onDismiss = close,
                     onOpen = { agent ->
                         close()
-                        runtime.terminal(agent.command, agent.name, agent)
+                        if (agent.android) runtime.openApp(agent.app) else runtime.terminal(agent.command, agent.name, agent)
                     },
                 )
             }
-        SettingsPage.Store -> StoreScreen(runtime.widgets, runtime.agents.installed, homePage, runtime.themes.picked, onDismiss = close, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
-        SettingsPage.FaceStore -> StoreScreen(runtime.widgets, runtime.agents.installed, homePage, runtime.themes.picked, onDismiss = close, initialKind = OwlKind.Face, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
-        SettingsPage.AppStore -> StoreScreen(runtime.widgets, runtime.agents.installed, homePage, runtime.themes.picked, onDismiss = close, initialKind = OwlKind.App, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
-        SettingsPage.PanelStore -> StoreScreen(runtime.widgets, runtime.agents.installed, homePage, runtime.themes.picked, onDismiss = close, initialKind = OwlKind.Panel, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
+        SettingsPage.Store -> StoreScreen(runtime.widgets, runtime.agents.installed.filterNot { it.android }, homePage, runtime.themes.picked, onDismiss = close, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
+        SettingsPage.FaceStore -> StoreScreen(runtime.widgets, runtime.agents.installed.filterNot { it.android }, homePage, runtime.themes.picked, onDismiss = close, initialKind = OwlKind.Face, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
+        SettingsPage.AppStore -> StoreScreen(runtime.widgets, runtime.agents.installed.filterNot { it.android }, homePage, runtime.themes.picked, onDismiss = close, initialKind = OwlKind.App, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
+        SettingsPage.PanelStore -> StoreScreen(runtime.widgets, runtime.agents.installed.filterNot { it.android }, homePage, runtime.themes.picked, onDismiss = close, initialKind = OwlKind.Panel, onOpenApp = runtime::openOwlApp, gestures = runtime.gestures)
         SettingsPage.Packages -> PackagesScreen(runtime, onDismiss = close)
         SettingsPage.Linux -> LinuxScreen(runtime, onDismiss = close)
         SettingsPage.Licenses -> LicensesScreen(onDismiss = close)

@@ -447,7 +447,7 @@ fun HomeScreen(
             onLongPressEmpty = { state.homeMenuOpen = true },
             onDoubleTap = runtime.doubleTapAction(state) { state.show(SettingsPage.Gestures) },
             feed = { page ->
-                val agent = runtime.agents.default?.name
+                val agent = runtime.agents.terminalDefault?.name
                 LauncherDirection {
                 PageInvite(
                     stringResource(R.string.home_face_invite_title),
@@ -464,7 +464,7 @@ fun HomeScreen(
                 }
             },
             invite = {
-                val agent = runtime.agents.default?.name
+                val agent = runtime.agents.terminalDefault?.name
                 LauncherDirection {
                 PageInvite(
                     stringResource(R.string.home_widget_invite_title),
