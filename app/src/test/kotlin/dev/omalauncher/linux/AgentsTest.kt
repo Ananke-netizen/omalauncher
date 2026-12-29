@@ -10,7 +10,7 @@ class AgentsTest {
     @Test fun everyAgentHasAWindowAlias() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
         val aliases = Regex("""<activity-alias(.*?)/>""", RegexOption.DOT_MATCHES_ALL).findAll(manifest).map { it.groupValues[1] }.toList()
-        for (agent in AGENTS) {
+        for (agent in AGENTS.filterNot { it.remote }) {
             val alias = aliases.firstOrNull { "android:name=\".${agent.windowAlias}\"" in it }
             assertTrue("${agent.bin}: no .${agent.windowAlias} in the manifest", alias != null)
             assertTrue("${agent.bin}: not labelled \"${agent.name}\"", "android:label=\"${agent.name}\"" in alias!!)

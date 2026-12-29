@@ -145,8 +145,12 @@ internal fun PromptBar(
             state.show(SettingsPage.Agents)
             return
         }
-        runtime.terminal("${agentInvocation(target.bin, p)}; exec bash", target.name, target)
-        val staysUntilCovered = runtime.builtInTerminal && panelShown
+        if (target.remote) {
+            runtime.askHeadless(agentInvocation(target.bin, p))
+        } else {
+            runtime.terminal("${agentInvocation(target.bin, p)}; exec bash", target.name, target)
+        }
+        val staysUntilCovered = !target.remote && runtime.builtInTerminal && panelShown
         if (!staysUntilCovered) state.query = ""
         focusManager.clearFocus()
         keyboard?.hide()
@@ -194,7 +198,7 @@ internal fun PromptBar(
     }
 
     fun tapMic() {
-        val talker = agent?.takeIf { linux && runtime.voice.opensFor(it) } ?: return talk(hold = false)
+        val talker = agent?.takeIf { linux && !it.remote && runtime.voice.opensFor(it) } ?: return talk(hold = false)
         runtime.voice.prefer(talker)
         runtime.openVoice()
     }
@@ -511,7 +515,7 @@ internal fun rememberOpensVoice(
     linux: Boolean,
 ): Boolean {
     val recognizer by rememberRecognizer()
-    return linux && runtime.voice.talksTo(agent) && recognizer
+    return linux && agent != null && !agent.remote && runtime.voice.talksTo(agent) && recognizer
 }
 
 private var recognizerFound = false

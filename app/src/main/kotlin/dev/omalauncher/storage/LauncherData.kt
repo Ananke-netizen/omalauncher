@@ -24,6 +24,8 @@ object LauncherData {
 
     fun widgetsDir(context: Context) = File(context.filesDir, "widgets")
 
+    fun binDir(context: Context) = File(context.filesDir, "bin")
+
     fun styleDir(context: Context) = File(context.filesDir, "style")
 
     fun homeDir(context: Context) = File(context.filesDir, "home")

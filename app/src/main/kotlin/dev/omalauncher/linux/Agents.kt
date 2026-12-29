@@ -35,6 +35,7 @@ data class Agent(
     /** Whether mise needs node to install it: npm packages run their postinstall scripts with it. */
     val node: Boolean = pkg.startsWith("npm:"),
     val own: OwnInstaller? = null,
+    val remote: Boolean = false,
 ) {
     val windowAlias get() = bin.split('-').joinToString("") { it.replaceFirstChar(Char::uppercase) } + "Window"
 }
@@ -99,6 +100,7 @@ val AGENTS =
                     done = ".hermes/hermes-agent/.hermes-bootstrap-complete",
                 ),
         ),
+        Agent(HERMES_REMOTE_BIN, "Hermes (Pi)", R.string.linux_agent_hermes_remote, "", remote = true),
         Agent("omp", "Oh My Pi", R.string.linux_agent_omp, "github:can1357/oh-my-pi"),
         Agent("ori", "Ori", R.string.linux_agent_ori, "github:OpenRouterLabs/ori-releases", command = "ori code"),
         Agent(
@@ -211,6 +213,7 @@ fun agentInvocation(
     return when {
         agentBin == "opencode" -> "$agentBin --prompt $quoted"
         agentBin == "copilot" -> "$agentBin -i $quoted"
+        agentBin == HERMES_REMOTE_BIN -> "$agentBin -q $quoted"
         agentBin == "hermes" && readOnly -> "hermes chat -t file --query=$quoted"
         agentBin == "hermes" -> "hermes chat --yolo --query=$quoted"
         agentBin == "claude" && readOnly -> "$agentBin --permission-mode plan $quoted"
@@ -234,6 +237,7 @@ class AgentStore(
 ) {
     private val mise get() = File(proot.home, ".local/bin/mise")
     private val shims get() = File(proot.home, ".local/share/mise/shims")
+    private val wrapperDir get() = File(proot.filesDir, "bin")
 
     val states = mutableStateMapOf<String, JobState>()
 
@@ -242,7 +246,9 @@ class AgentStore(
      * with its own installer is there once that finished.
      */
     fun isInstalled(agent: Agent) =
-        if (agent.own != null) File(proot.home, agent.own.done).exists() else Files.exists(File(shims, agent.bin).toPath(), LinkOption.NOFOLLOW_LINKS)
+        if (agent.remote) File(wrapperDir, agent.bin).isFile
+        else if (agent.own != null) File(proot.home, agent.own.done).exists()
+        else Files.exists(File(shims, agent.bin).toPath(), LinkOption.NOFOLLOW_LINKS)
 
     private val preferredFile get() = File(proot.launcherConfig, "agent")
     private var preferred by mutableStateOf<String?>(null)
@@ -262,6 +268,9 @@ class AgentStore(
 
     val default: Agent? get() = installed.firstOrNull { it.bin == preferred } ?: installed.firstOrNull()
 
+    val terminalDefault: Agent? get() =
+        installed.firstOrNull { it.bin == preferred && !it.remote } ?: installed.firstOrNull { !it.remote }
+
     fun choose(agent: Agent) {
         preferred = agent.bin
         runCatching {
@@ -278,12 +287,24 @@ class AgentStore(
         }
 
     fun installScript(agent: Agent) =
-        agent.own?.install
-            ?: buildString {
-                append(if (mise.exists()) "$MISE_SELF_UPDATE && " else "curl -fsSL https://mise.run | sh && ")
-                if (agent.node) append("mise use -g node@lts && ")
-                append("mise use -g ${shellQuote(agent.pkg)} && $MISE_CLEANUP")
-            }
+        if (agent.remote) {
+            remoteInstallScript(agent)
+        } else {
+            agent.own?.install
+                ?: buildString {
+                    append(if (mise.exists()) "$MISE_SELF_UPDATE && " else "curl -fsSL https://mise.run | sh && ")
+                    if (agent.node) append("mise use -g node@lts && ")
+                    append("mise use -g ${shellQuote(agent.pkg)} && $MISE_CLEANUP")
+                }
+        }
+
+    private fun remoteInstallScript(agent: Agent) =
+        when (agent.bin) {
+            HERMES_REMOTE_BIN ->
+                "mkdir -p $GUEST_WRAPPER_DIR && cat > $GUEST_WRAPPER_DIR/${agent.bin} <<'OMALAUNCHER_WRAPPER'\n" +
+                    HERMES_WRAPPER + "OMALAUNCHER_WRAPPER\nchmod +x $GUEST_WRAPPER_DIR/${agent.bin}"
+            else -> error("no wrapper known for ${agent.bin}")
+        }
 
     /** Call after [installScript] succeeded: makes the agent show up in the drawer. */
     fun onInstalled(agent: Agent) {
@@ -308,7 +329,13 @@ class AgentStore(
         if (release(agent)) delay(1500)
         val ok =
             try {
-                run(agent, R.string.linux_job_removing) { agent.own?.remove ?: "mise unuse -g ${shellQuote(agent.pkg)} && $MISE_PRUNE" }
+                run(agent, R.string.linux_job_removing) {
+                    when {
+                        agent.remote -> "rm -f $GUEST_WRAPPER_DIR/${agent.bin}"
+                        agent.own != null -> agent.own.remove
+                        else -> "mise unuse -g ${shellQuote(agent.pkg)} && $MISE_PRUNE"
+                    }
+                }
             } finally {
                 refresh()
                 onChanged()
@@ -318,7 +345,7 @@ class AgentStore(
     }
 
     fun managed(): List<Managed> =
-        installed.map { agent ->
+        installed.filterNot { it.remote }.map { agent ->
             Managed.text(File(proot.applications, "$AGENT_ENTRY${agent.bin}.desktop"), Policy.Owned) {
                 "[Desktop Entry]\nType=Application\nName=${agent.name}\nTerminal=true\nExec=${agent.command}\nIcon=${bundledIcon("agent-${agent.bin}")}\n"
             }

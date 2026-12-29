@@ -27,6 +27,7 @@ import dev.omalauncher.linux.AudioBridge
 import dev.omalauncher.linux.Bootstrap
 import dev.omalauncher.linux.EDIT_COMMAND
 import dev.omalauncher.linux.FILES_COMMAND
+import dev.omalauncher.linux.GuestShell
 import dev.omalauncher.linux.OMATERMINAL_COMMAND
 import dev.omalauncher.linux.TERMINAL_COMMAND
 import dev.omalauncher.linux.VOICE_COMMAND
@@ -368,7 +369,7 @@ class Runtime(
         scope.launch { themes.ensureReleaseRetrying() }
     }
 
-    fun installLinux(agents: List<Agent>) = runLinux { bootstrap.install(agents) }
+    fun installLinux(agents: List<Agent>) = runLinux { bootstrap.install(agents.filterNot { it.remote }) }
 
     fun retryLinux() = if (linuxStopped) startLinux() else runLinux { bootstrap.run() }
 
@@ -634,7 +635,7 @@ class Runtime(
             return
         }
         if (builtIn) {
-            val runs = agent ?: AGENTS.firstOrNull { it.name == name }
+            val runs = agent ?: AGENTS.firstOrNull { it.name == name && !it.remote }
             val window = terminalWindows.add(command, name, runs, terminalFont.sizeOf(command))
             openWindowTask(name, runs, "omarchy://${TerminalWindows.HOST}/${window.id}")
             return
@@ -645,6 +646,18 @@ class Runtime(
         if (agent != null) launchedAgents[appId] = agent
         val args = command?.let { " -e bash -c " + shellQuote(it) }.orEmpty()
         launch("foot --app-id=$appId${terminalFont.optionFor(appId, command)}$args")
+    }
+
+    fun askHeadless(command: String) {
+        if (!linux) {
+            openSettings(SettingsPage.Linux)
+            return
+        }
+        scope.launch {
+            val result = runCatching { GuestShell(proot).run(command, 30, retry = false) }
+            val line = result.getOrNull()?.let { if (it.code == 0) it.out.lines().firstOrNull().orEmpty() else "couldn't reach Hermes" } ?: "couldn't reach Hermes"
+            Toast.makeText(context, line.ifBlank { "sent to Hermes" }, Toast.LENGTH_SHORT).show()
+        }
     }
 
     val builtInTerminal get() = style.style[Style.TERMINAL_BUILT_IN] && TerminalLibrary.available
@@ -705,7 +718,7 @@ class Runtime(
     fun agentOf(
         appId: String,
         name: String?,
-    ): Agent? = launchedAgents[appId] ?: AGENTS.firstOrNull { it.name == name }
+    ): Agent? = launchedAgents[appId] ?: AGENTS.firstOrNull { it.name == name && !it.remote }
 
     fun iconNamed(name: String): ImageBitmap? = linuxApps.apps.firstOrNull { it.name == name }?.let { linuxApps.icon(it.id, mono = false) }
 

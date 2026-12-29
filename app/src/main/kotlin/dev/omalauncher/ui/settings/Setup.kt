@@ -68,7 +68,7 @@ internal fun SetupScreen(runtime: Runtime) {
     val themes = runtime.themes
     var linux by rememberSaveable { mutableStateOf(false) }
     // Claude Code first, like Omarchy's default agent.
-    var picked by rememberSaveable { mutableStateOf(listOf(AGENTS.first().bin)) }
+    var picked by rememberSaveable { mutableStateOf(listOf(AGENTS.first { !it.remote }.bin)) }
     var started by remember { mutableStateOf(false) }
     val install = rememberLinuxInstall(runtime)
     var error by remember { mutableStateOf<String?>(null) }

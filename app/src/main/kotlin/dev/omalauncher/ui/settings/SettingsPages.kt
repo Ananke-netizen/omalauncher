@@ -74,7 +74,7 @@ private fun SettingsPage(
         title: String,
         command: (String) -> String,
     ) {
-        val agent = runtime.agents.default ?: return stack.push(SettingsPage.Agents)
+        val agent = runtime.agents.terminalDefault ?: return stack.push(SettingsPage.Agents)
         runtime.terminal(command(agent.bin), title, agent)
     }
 
@@ -110,8 +110,10 @@ private fun SettingsPage(
                     runtime.agents,
                     onDismiss = close,
                     onOpen = { agent ->
-                        close()
-                        runtime.terminal(agent.command, agent.name, agent)
+                        if (!agent.remote) {
+                            close()
+                            runtime.terminal(agent.command, agent.name, agent)
+                        }
                     },
                 )
             }

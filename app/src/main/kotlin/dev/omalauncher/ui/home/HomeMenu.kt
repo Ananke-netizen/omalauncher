@@ -102,7 +102,7 @@ fun HomeMenu(
         themes.scrollToItem(pickedIndex())
     }
     val engine = runtime.widgets
-    val agent = runtime.agents.default
+    val agent = runtime.agents.terminalDefault
     val linux = linuxPhase(runtime) == LinuxPhase.Installed
     val scope = rememberCoroutineScope()
 

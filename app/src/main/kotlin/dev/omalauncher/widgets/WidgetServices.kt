@@ -765,7 +765,7 @@ class WidgetServices(
         val p = prompt.trim()
         if (p.isEmpty()) return
         val agents = runtime.agents
-        val agent = bin?.let { b -> agents.installed.firstOrNull { it.bin == b } } ?: agents.default
+        val agent = bin?.let { b -> agents.installed.firstOrNull { it.bin == b && !it.remote } } ?: agents.terminalDefault
         if (agent == null) return launcherAction?.invoke("agents") ?: runtime.openSettings(SettingsPage.Agents)
         runtime.terminal("${agentInvocation(agent.bin, p)}; exec bash", agent.name, agent)
     }

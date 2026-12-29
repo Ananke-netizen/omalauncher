@@ -109,7 +109,7 @@ fun StyleScreen(
                         style.update { it.with(Style.FONT, family) }
                     }
                 }
-                item { TerminalSection(runtime.terminalFont, runtime.launcherFont, style, runtime.agents.default?.name) }
+                item { TerminalSection(runtime.terminalFont, runtime.launcherFont, style, runtime.agents.terminalDefault?.name) }
                 item {
                     BasicText(
                         stringResource(R.string.style_more_settings, "~/${StyleStore.GUEST_DIR}/defaults.toml"),

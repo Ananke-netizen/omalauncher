@@ -58,6 +58,27 @@ private fun gigabytes(bytes: Long) = "%.1f GB".format(bytes / 1e9)
 /** Firmware and kernel modules are useless under proot; pacman never unpacks them. */
 private const val NO_EXTRACT = "NoExtract = usr/lib/firmware/* usr/lib/modules/*"
 
+const val HERMES_SSH_HOST = "pi.tail123202.ts.net"
+const val HERMES_SSH_USER = "erebus"
+
+internal fun hermesSshScript(
+    host: String,
+    user: String,
+): String =
+    """
+    set -e
+    mkdir -p ~/.ssh && chmod 700 ~/.ssh
+    [ -f ~/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N '' -C omalauncher-phone -f ~/.ssh/id_ed25519
+    printf 'Host raspberrypi pi\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_ed25519\n' '$host' '$user' > ~/.ssh/config
+    chmod 600 ~/.ssh/config
+    ip=${'$'}(getent ahostsv4 $host 2>/dev/null | head -n1 | cut -d' ' -f1) || true
+    if [ -n "${'$'}ip" ]; then ssh-keyscan -T 10 $host "${'$'}ip"; else ssh-keyscan -T 10 $host; fi >> ~/.ssh/known_hosts 2>/dev/null
+    sort -u ~/.ssh/known_hosts -o ~/.ssh/known_hosts
+    chmod 600 ~/.ssh/known_hosts
+    echo 'hermes: paste this line into the Pi at ~/.ssh/authorized_keys (once):'
+    cat ~/.ssh/id_ed25519.pub
+    """.trimIndent()
+
 enum class Stage(
     @StringRes val label: Int,
 ) {
@@ -163,6 +184,7 @@ class Bootstrap(
             },
             Step("opencode-npm-options-1", Stage.Configure, R.string.linux_step_configure, network = false) { dropOpenCodeNpmOptions() },
             Step("keymap-1", Stage.Packages, R.string.linux_step_keymap, network = false, isDone = { proot.keymap.exists() }) { compileKeymap() },
+            Step("hermes-ssh-1", Stage.Packages, R.string.linux_step_hermes_ssh, network = true, optional = true) { provisionHermesSsh() },
         )
 
     private fun Step.done() = isDone?.invoke() ?: (id in journal)
@@ -603,6 +625,12 @@ class Bootstrap(
         @StringRes id: Int,
         vararg args: Any,
     ) = context.getString(id, *args)
+
+    private fun provisionHermesSsh() {
+        guest(hermesSshScript())
+    }
+
+    internal fun hermesSshScript(): String = hermesSshScript(HERMES_SSH_HOST, HERMES_SSH_USER)
 
     private fun guest(script: String) {
         log.add("$ $script")
