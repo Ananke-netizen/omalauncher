@@ -1,5 +1,5 @@
 #!/bin/bash
-# house-mirror <dir>: the widgets, both ways with ~/omalauncher/widgets on the home server.
+# Linux house-mirror <dir>: the widgets, both ways with ~/omalauncher/widgets on the home server.
 # `house sync` runs it with the Pi's widgets just pulled into <dir> (the same ssh as house.json).
 #
 # Three-way, against what both sides held after the last sync: a side that changed wins (edits,
@@ -13,9 +13,9 @@ PULLED=${1:?the pulled widgets dir}
 PI=${HOUSE_PI:-raspberrypi}
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}
 WIDGETS=$HOME/.config/omalauncher/widgets
-BASE=$CACHE/house-mirror        # "sha256 name" of every widget as last synced, both sides equal
-OUT=$CACHE/house-mirror.out     # a hash of what owl-check left, as last pushed
-RW=${HOUSE_WIDGETS:-omalauncher/widgets}     # under the Pi's home; house checks it
+BASE=$CACHE/house-mirror        # Linux base hashes of the last sync
+OUT=$CACHE/house-mirror.out     # Linux hash of owl-check output last pushed
+RW=${HOUSE_WIDGETS:-omalauncher/widgets}     # Linux path under the Pi's home
 [[ $RW =~ ^[A-Za-z0-9._/-]+$ && $RW != *..* ]] || { echo "house-mirror: bad HOUSE_WIDGETS" >&2; exit 2; }
 REMOTE_W="~/$RW"
 
@@ -32,12 +32,12 @@ while IFS= read -r n; do
     p=$(sha "$WIDGETS/$n"); r=$(sha "$PULLED/$n"); b=${base[$n]:-}
     if [ "$p" = "$r" ]; then
         :
-    elif [ "$r" = "$b" ]; then                      # changed here
+    elif [ "$r" = "$b" ]; then
         if [ -n "$p" ]; then up+=("$n"); else gone+=("$n"); fi
         r=$p
-    else                                             # changed on the Pi, or on both sides
+    else
         if [ -n "$p" ] && [ "$p" != "$b" ]; then mkdir -p "$WIDGETS/.conflicts"; cp -f "$WIDGETS/$n" "$WIDGETS/.conflicts/$n"; fi
-        # Written beside it and renamed, so the launcher never loads half a file.
+        # Linux written beside it and renamed so the launcher never loads half a file.
         if [ -n "$r" ]; then cp -f "$PULLED/$n" "$WIDGETS/.$n.tmp" && mv -f "$WIDGETS/.$n.tmp" "$WIDGETS/$n"; else rm -f -- "$WIDGETS/$n"; fi
     fi
     if [ -n "$r" ]; then next+="$r $n"$'\n'; fi
@@ -46,7 +46,7 @@ done <<< "$names"
 out=$(cd "$WIDGETS" && find .errors .preview .check -type f 2>/dev/null | sort | xargs -r sha256sum | sha256sum | cut -c1-64)
 if [ ${#up[@]} -gt 0 ] || [ ${#gone[@]} -gt 0 ] || [ "$out" != "$(cat "$OUT" 2>/dev/null)" ]; then
     printf '%s\n' "${gone[@]}" | grep -v '^$' > "$WIDGETS/.deleted"
-    # The Pi side only deletes plain .owl names it is sent, and commits only .owl files.
+    # Linux Pi side deletes only plain .owl names it is sent and commits only .owl files.
     if ! (cd "$WIDGETS" && tar -cf - -- .deleted "${up[@]}" $(ls -d .errors .preview .check 2>/dev/null)) |
         ssh -o BatchMode=yes -o ConnectTimeout=6 "$PI" "mkdir -p $REMOTE_W && cd $REMOTE_W && tar -xf - &&
             while IFS= read -r n; do case \$n in */*|.*|'') ;; *.owl) rm -f -- \"\$n\" ;; esac; done < .deleted; rm -f .deleted
@@ -54,7 +54,7 @@ if [ ${#up[@]} -gt 0 ] || [ ${#gone[@]} -gt 0 ] || [ "$out" != "$(cat "$OUT" 2>/
             git add -A -- '*.owl' .gitignore && { git diff --cached --quiet || git commit -qm 'widgets: from the phone'; }"; then
         rm -f "$WIDGETS/.deleted"
         echo "house-mirror: push to $PI failed" >&2
-        exit 1                                       # the base stays as it was: the next sync tries again
+        exit 1                                       # Linux base stays as it was; the next sync tries again
     fi
     rm -f "$WIDGETS/.deleted"
     echo "$out" > "$OUT"

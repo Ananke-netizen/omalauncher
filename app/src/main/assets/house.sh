@@ -1,5 +1,5 @@
 #!/bin/bash
-# house: the home server's data and actions for this launcher's widgets, over ssh.
+# Linux house: the home server's data and actions for this launcher's widgets, over ssh.
 # Installed by the launcher (overwritten on update); the Pi side is ~/scripts/house-* there.
 #
 #   house sync               pull house.json (and the Pi's widgets) in one ssh into ~/.cache/house.json
@@ -12,7 +12,7 @@
 # User text never goes through a shell on the Pi: it travels on stdin and is read there with "$(cat)".
 set -u
 PI=${HOUSE_PI:-raspberrypi}
-# The widgets dir on the Pi, under its home (house-mirror reads it too).
+# Linux widgets dir on the Pi, under its home (house-mirror reads it too).
 export HOUSE_WIDGETS=${HOUSE_WIDGETS:-omalauncher/widgets}
 [[ $HOUSE_WIDGETS =~ ^[A-Za-z0-9._/-]+$ && $HOUSE_WIDGETS != *..* ]] || { echo "house: bad HOUSE_WIDGETS" >&2; exit 2; }
 CACHE=${XDG_CACHE_HOME:-$HOME/.cache}
@@ -25,14 +25,14 @@ sync() {
     mkdir -p "$CACHE"
     tmp=$(mktemp -d "$CACHE/.house.XXXXXX") || die "no temp dir"
     trap 'rm -rf "$tmp"' EXIT
-    # One ssh: the snapshot, then the Pi's top-level widgets for house-mirror.
+    # Linux one ssh pulls the snapshot and the Pi's top-level widgets for house-mirror.
     pi "mkdir -p ~/$HOUSE_WIDGETS && cd ~/$HOUSE_WIDGETS && find . -maxdepth 1 -name '*.owl' -type f -printf '%f\\n' |
         tar -cf - -C ~/.local/share/house house.json -C ~/$HOUSE_WIDGETS -T -" < /dev/null | tar -xf - -C "$tmp" 2> /dev/null
     local got=("${PIPESTATUS[@]}")
     [ -s "$tmp/house.json" ] || die "couldn't reach $PI"
     chmod 600 "$tmp/house.json"
-    mv -f "$tmp/house.json" "$CACHE/house.json"       # a rename: readers never see half a file
-    # Only a complete pull may be mirrored: a cut one would read as widgets deleted on the Pi.
+    mv -f "$tmp/house.json" "$CACHE/house.json"       # Linux rename keeps readers from seeing half a file
+    # Linux only a complete pull may be mirrored; a cut one would read as widgets deleted on the Pi.
     if [ "${got[0]}" = 0 ] && [ "${got[1]}" = 0 ] && [ -x "$HERE/house-mirror" ]; then
         "$HERE/house-mirror" "$tmp" || echo "house: widgets not mirrored" >&2
     fi

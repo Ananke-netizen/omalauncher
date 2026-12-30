@@ -1,15 +1,15 @@
 #!/bin/bash
-# house-menu: the home server from the phone's terminal (`house` with no arguments).
+# Linux house-menu: the home server from the phone's terminal (`house` with no arguments).
 # Status, the brain switch, restarts of units that already failed (the stewardship rule: nothing
 # that runs gets restarted from here, and never the model servers) and recent logs.
 # Anything destructive stays in the stewardship tools.
 set -u
 PI=${HOUSE_PI:-raspberrypi}
 pi() { ssh -o BatchMode=yes -o ConnectTimeout=6 "$PI" "$@"; }
-# Model-serving units are never restarted from anywhere but the stack's own tools.
+# Linux model-serving units are never restarted from anywhere but the stack's own tools.
 DENY='llama-swap|llama-server|llama-warm|llama-rewarm|halogen|glm|qwen4|nano|crucible|kyojin'
 
-pick() {   # pick "header" options...: one line chosen, or nothing
+pick() {
     local header=$1; shift
     if command -v gum > /dev/null; then gum choose --header "$header" -- "$@"
     elif command -v fzf > /dev/null; then printf '%s\n' "$@" | fzf --prompt "$header > " --height 40% --reverse
@@ -25,7 +25,7 @@ sure() {
 pause() { read -r -p $'\n(enter) ' _; }
 
 status() {
-    # The Pi formats it: house.json is there, and the phone may not have python.
+    # Linux Pi formats it: house.json is there, and the phone may not have python.
     pi 'python3 - <<"EOF"
 import json, pathlib, time
 h = json.loads((pathlib.Path.home() / ".local/share/house/house.json").read_text())
