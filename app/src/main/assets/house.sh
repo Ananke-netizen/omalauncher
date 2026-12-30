@@ -6,7 +6,7 @@
 #   house done|undo <uid>    tick a Radicale to-do (or untick it)
 #   house add <text> [date]  a new to-do, due YYYY-MM-DD if given
 #   house capture <text>     a line in the vault inbox
-#   house brain [lane]       the brain status, or switch: halogen, glm or opus
+#   house brain [lane]       the brain status, or switch: halogen, glm, nano, qwen4, home
 #   house                    the menu
 #
 # User text never goes through a shell on the Pi: it travels on stdin and is read there with "$(cat)".
@@ -57,8 +57,8 @@ case ${1:-menu} in
     brain)
         case ${2:-} in
             '') pi '~/scripts/brain' < /dev/null ;;
-            halogen | glm | opus) pi "~/scripts/brain $2" < /dev/null ;;
-            *) die "brain takes halogen, glm or opus" ;;
+            halogen | glm | nano | qwen4 | home | llm) pi "~/scripts/brain $2" < /dev/null ;;
+            *) die "brain takes halogen, glm, nano, qwen4, home or llm" ;;
         esac ;;
     menu)
         [ -x "$HERE/house-menu" ] || die "the menu comes with a newer launcher"
