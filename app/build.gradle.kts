@@ -24,8 +24,8 @@ android {
 
     defaultConfig {
         applicationId = "dev.omalauncher"
-        versionCode = 83104
-        versionName = "2.3.0-hermes.1"
+        versionCode = 83105
+        versionName = "2.3.0-house-mirror.1"
         minSdk = 29
         targetSdk = 37
         ndk { abiFilters += "arm64-v8a" }
